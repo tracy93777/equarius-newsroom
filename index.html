@@ -13,21 +13,21 @@
 <div class="mast"><div class="row"><div><div class="kicker" id="stamp"></div><h1>Water &amp; Finance News Radar</h1><div class="quiet" id="range"></div></div><div id="metrics"></div></div></div>
 <div class="filters">
 <input id="q" type="search" placeholder="Search news, company or publisher" aria-label="Search news">
-<select id="list" aria-label="View"><option value="short">Shortlist</option><option value="rec">Editorial picks</option><option value="all">All news</option></select>
+<select id="list" aria-label="View"><option value="short">Shortlist</option><option value="rec">Editorial picks</option><option value="all">All news</option><option value="readable">Direct sources</option></select>
 <select id="place" aria-label="Location"><option value="">Country / region</option></select>
 <select id="topic" aria-label="Topic"><option value="">All topics</option></select>
 <select id="date" aria-label="Date"><option value="">Full 14 days</option><option value="week">Previous week</option><option value="seven">Last 7 days</option><option value="today">Today</option></select><button id="reset" class="plain">Reset</button></div>
 <div class="grid">
 <div><div class="row resultHead"><span id="counts"></span><div class="actions"><button id="picks">Editorial picks</button><button id="csv">Export CSV</button></div></div><div id="rows"></div><div id="pager" class="row"></div></div>
 <aside class="panel side" id="side" tabindex="-1"></aside></div>
-<details id="health"><summary>Sources, collection window and location labels</summary><p>Search results can be capped. Location labels reflect place names and context. Unspecified means there is no reliable location. A relevance score ranks a lead and does not verify it. The time window includes today and the previous 13 UTC dates. Editorial picks can include additional source material from the editorial scan.</p><div><table><thead><tr><th>Source</th><th>Status</th><th>Accepted</th></tr></thead><tbody id="feeds"></tbody></table></div></details></section>
+<details id="health"><summary>Sources, collection window and location labels</summary><p>Search results can be capped. Location labels reflect place names and context. Unspecified means there is no reliable location. A relevance score ranks a lead and does not verify it. The time window includes today and the previous 13 UTC dates. Editorial picks require full publisher text. Unresolved search results remain visible for discovery.</p><div><table><thead><tr><th>Source</th><th>Status</th><th>Accepted</th></tr></thead><tbody id="feeds"></tbody></table></div></details></section>
 <section id="desk" hidden>
 <div class="mast row"><div><div class="kicker">Human review</div><h1>Editorial Desk</h1><div class="quiet" id="approved"></div></div><button id="back">← Back to Radar</button></div>
 <div class="grid"><aside><div class="kicker">Story queue</div><div id="queue"></div><button class="plain" id="more">+ Select another story</button></aside>
 <div id="empty" class="panel" hidden><h2>Choose a story</h2><p>Start with an editorial recommendation or select a headline on News Radar.</p><div id="suggested"></div><button id="fromEmpty" class="primary">See editorial picks</button></div>
 <div class="panel" id="editor" hidden><div class="row"><span class="kicker" id="topicName"></span><a id="source" target="_blank" rel="noopener noreferrer">Read source ↗</a></div>
-<h2 id="head"></h2><p id="news"></p>
-<div class="comment"><div class="row"><div class="kicker">Equarius comment</div><button class="plain" id="editNote">Edit comment</button></div><p id="angle"></p><textarea id="note" aria-label="Edit Equarius comment" hidden></textarea></div>
+<div id="revision" hidden><p class="warn" id="revisionNote"></p><button id="rewrite" class="primary"></button></div><h2 id="head"></h2><p id="news"></p>
+<div class="comment"><div class="row"><div class="kicker">Equarius comment</div><button class="plain" id="editNote">Edit comment</button></div><small>Separate note · Excluded from both posts</small><p id="angle"></p><textarea id="note" aria-label="Edit Equarius comment" hidden></textarea></div>
 <details id="evidence"><summary id="basis"></summary><p id="why"></p><blockquote id="quote"></blockquote><span class="quiet" id="meta"></span></details>
 <div class="tabs" id="channels"><button id="li">LinkedIn</button><button id="ss">Substack</button></div>
 <input type="text" id="title" aria-label="Substack title" hidden><textarea id="draft" aria-label="Channel draft" rows="11"></textarea>
@@ -121,6 +121,8 @@ const dateFmt=t=>new Date(t).toLocaleDateString('en-GB',{timeZone:'UTC',day:'num
 let store=content.saved||{rows:[]},page=0,filtered=[],active=null,current=0,channel='linkedin',busy=false,scrollY0=0;
 await restore();
 const queue=store.rows;
+const complete=d=>!!(d?.fullText&&d.words>=140);
+desk.drafts=desk.drafts.filter(d=>complete(d)&&!(/equarius/i.test([d.title,d.summary,d.linkedin,d.substack].join(' '))));
 const rankings=new Map(radar.shortlist.map((x,i)=>[x.link,i+1]));
 const records=radar.matches.map((x,i)=>({...x,id:i,rank:rankings.get(x.link)}));
 for(const d of desk.drafts){
@@ -134,8 +136,8 @@ if(!picks.length)for(const h of radar.recommended||[]){
  const hit=records.find(r=>r.title===h);if(hit&&!picks.includes(hit))picks.push(hit)
 }
 if(!picks.length)for(const r of shortlist){if(picks.length<4&&!picks.some(x=>x.topic===r.topic))picks.push(r)}
-const findRow=r=>queue.findIndex(x=>x.reference===r.link);
-const why=r=>r.ready?.why||({'Cloud and chips':'Cooling ties the growth of computing capacity to local supply.','Credit and finance':'A water financing announcement raises a separate question about which operations depend on the infrastructure.','Corporate stewardship':'Company commitments can be compared with the water systems behind individual facilities.','Drought and operations':'Disruption can reach a manufacturer through its suppliers.','Reuse and supply':'Additional supply only changes dependence where users can draw on it.','Water rights':'Permission to draw water can determine which operating sites remain exposed.'}[r.topic]||'Public infrastructure can connect multiple companies to the same water risk.');
+const findRow=r=>queue.findLastIndex(x=>x.reference===r.link);
+const why=r=>r.ready?.why||r.topic;
 const place=r=>r.countryRegion||'Unspecified';
 txt('stamp',dateFmt(today)+' '+today.slice(0,4));
 txt('range',dateFmt(s.from)+' – '+dateFmt(today)+'  ·  '+new Date(s.collected).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'})+' ET  ·  '+s.successful+' of '+s.feeds+' feeds reached'+(offline?'  ·  Saved edition':'  ·  Daily at 8 AM ET'));
@@ -148,7 +150,7 @@ function draw(){
  const view=find('list'),q=find('q').toLowerCase().trim(),area=find('place'),topic=find('topic'),period=find('date');
  filtered=(view==='rec'?picks:view==='short'?shortlist:records).filter(r=>{
  const t=Date.parse(r.posted.slice(0,10));
- return (!area||place(r).split(' / ').includes(area))&&(!topic||r.topic===topic)&&(!q||[r.title,r.publisher,place(r),r.topic,r.ready?.title,r.ready?.summary].join(' ').toLowerCase().includes(q))&&(!period||period==='today'&&t===now||period==='seven'&&t>=now-6*day||period==='week'&&t>=mon-7*day&&t<mon)});
+ return (view!=='readable'||!!r.articleLink||!!r.ready)&&(!area||place(r).split(' / ').includes(area))&&(!topic||r.topic===topic)&&(!q||[r.title,r.publisher,place(r),r.topic,r.ready?.title,r.ready?.summary].join(' ').toLowerCase().includes(q))&&(!period||period==='today'&&t===now||period==='seven'&&t>=now-6*day||period==='week'&&t>=mon-7*day&&t<mon)});
  const start=page*20;
  txt('counts',filtered.length+' '+(view==='short'?'shortlisted':view==='rec'?(filtered.length===1?'editorial pick':'editorial picks'):(filtered.length===1?'story':'stories'))+(filtered.length>20?' · '+(start+1)+'–'+Math.min(start+20,filtered.length):''));
  el('csv').disabled=!filtered.length;el('rows').replaceChildren();el('pager').replaceChildren();
@@ -159,7 +161,7 @@ function draw(){
   add(by,'span',place(r),'chip').title=r.geoBasis||'';add(by,'span',r.topic);add(by,'span','· '+dateFmt(r.posted));
   if(findRow(r)>=0)add(by,'b','In desk');else if(picks.includes(r))add(by,'b','Editor’s pick');
   const headline=add(box,'button',r.title,'story');headline.setAttribute('aria-expanded',String(r===active));
-  const source=add(box,'div','','by');link(source,r.ready?.source||r.link,r.publisher+' ↗').onclick=e=>e.stopPropagation();
+  const source=add(box,'div','','by');link(source,r.link,r.publisher+' ↗').onclick=e=>e.stopPropagation();
   if(r.score)add(source,'span','· Relevance '+r.score);
   add(row,'span','→','arrow');row.onclick=()=>choose(r)
  }
@@ -175,7 +177,7 @@ el('csv').onclick=()=>{
  download('News-Radar-'+today+'.csv','\ufeff'+[fields.join(','),...filtered.map(r=>fields.map(k=>cell(r[k])).join(','))].join('\r\n'),'text/csv;charset=utf-8')
 };
 function choose(r){active=r;draw();side();const panel=el('side');if(innerWidth<=760)panel.scrollIntoView({block:'start'});else if(panel.getBoundingClientRect().bottom>innerHeight)panel.scrollIntoView({block:'nearest'});panel.focus({preventScroll:true})}
-const excerpts=new Map();
+
 function side(){
  const p=el('side');p.replaceChildren();p.classList.toggle('detail',!!active);
  if(!active){
@@ -191,36 +193,45 @@ function side(){
  const r=active,idx=findRow(r);
  button(p,'← Editorial picks','plain',()=>{active=null;draw();side()});
  add(p,'div',place(r)+'  /  '+dateFmt(r.posted),'kicker');add(p,'h2',r.ready?.title||r.title);
- if(!guest)add(p,'p',r.ready?.summary||why(r));else add(p,'p',r.topic);link(p,r.ready?.source||r.link,'Read '+r.publisher+' ↗');
- if(idx<0&&!r.ready&&connected){
-  const details=add(p,'details');add(details,'summary','Add a public source excerpt (optional)');
-  const a=add(details,'textarea');a.placeholder='Paste relevant public text from the original article.';a.maxLength=3600;a.value=excerpts.get(r.link)||'';a.oninput=()=>excerpts.set(r.link,a.value);
-  add(details,'small','Only paste public information. This text goes to the drafting model with the headline.');details.open=!!a.value
- }
- if(r.ready){add(p,'p',r.ready.equariusComment);add(p,'small','Equarius comment · Prepared for review')}
- else if(idx<0)add(p,'p',connected?'One n8n AI request. Without an excerpt the draft relies on the headline and requires a source check.':'Open your private review link to generate drafts and review editorial picks.','quiet');
- const b=button(p,idx>=0?'Open draft in Editorial Desk →':r.ready?'Add to Editorial Desk →':connected?'Generate in Editorial Desk →':'Editorial Desk · Private access','primary',()=>generate(r));b.id='generate';b.disabled=busy&&idx<0&&!r.ready;
- add(p,'div','','quiet').id='result';
+ add(p,'p',r.ready?.summary||r.topic);
+ const url=r.ready?.source||r.articleLink||r.link;
+ link(p,url,url===r.link?'Read '+r.publisher+' ↗':'Read original source ↗');
+ const unavailable=connected&&r.articleLink===''&&!r.ready;
+ if(r.ready){add(p,'p',r.ready.equariusComment);add(p,'small','Equarius comment · '+r.ready.basis)}
+ else if(idx<0)add(p,'p',connected?(unavailable?'This search result has no verified publisher link. Drafting is unavailable until the full story can be read.':'The full article must be accessible before drafting. If it cannot be verified, no draft will be created.'):'Open your private review link to generate drafts and review editorial picks.','quiet');
+ const b=button(p,idx>=0?'Open draft in Editorial Desk →':r.ready?'Add to Editorial Desk →':unavailable?'Full article unavailable':connected?'Read article & draft →':'Editorial Desk · Private access','primary',()=>generate(r));b.id='generate';b.disabled=(busy||unavailable)&&idx<0&&!r.ready;
+ add(p,'div',r.error||'','quiet').id='result';
 }
 let timer;
 function notify(msg,pin=false){clearTimeout(timer);txt('progress',msg);el('progress').hidden=false;if(!pin)timer=setTimeout(()=>el('progress').hidden=true,4800)}
-async function generate(r){
- let idx=findRow(r);if(idx>=0)return openDesk(idx);
- if(r.ready)return openDesk(insert(r,r.ready));if(!connected)return unlock();
+async function generate(r,newVersion=false){
+ const old=findRow(r);
+ if(old>=0&&!newVersion)return openDesk(old);
+ if(r.ready)return openDesk(insert(r,r.ready,newVersion));
+ if(!connected)return notify('Open your private review link to use Editorial Desk.');
  if(busy)return;
- busy=true;side();notify('Writing the Equarius comment and both drafts in n8n…',true);
+ if(r.articleLink==='')return notify('No verified publisher link. No draft was created.');
+ const previous=newVersion?row():null;
+ busy=true;delete r.error;side();el('rewrite').disabled=true;
+ const started=Date.now();
+ const waiting=()=>notify('Checking the full article before drafting · '+Math.floor((Date.now()-started)/1000)+'s',true);
+ waiting();const watch=setInterval(waiting,1000);
  try{
-  const excerpt=(excerpts.get(r.link)||'').trim();
-  const a=await api('/draft',{id:r.id,link:r.link,excerpt,scan:s.collected});
+  const a=await api('/draft',{id:r.id,link:r.link,scan:s.collected});
   if(a.status==='hold')throw Error(a.reason);
-  const d={...a,basis:excerpt?'AI draft · Public excerpt':'AI draft · Headline only',why:why(r),evidence:excerpt||r.title,concerns:[excerpt?'Based on the supplied excerpt. Check context against the article.':'Headline only. Confirm all claims in the original article before approval.']};
-  idx=insert(r,d);if(active===r&&el('desk').hidden)openDesk(idx);else draw();notify('A new draft is ready in Editorial Desk.');
- }catch(e){notify(e.message);if(active===r)r.error=e.message}finally{busy=false;side();if(r.error&&r===active){txt('result',r.error);delete r.error}}
+  if(!complete(a)||/equarius/i.test([a.linkedin,a.substack,a.title,a.summary].join(' ')))throw Error('The source or editorial checks did not pass. No draft was saved.');
+  const idx=insert(r,a,newVersion);
+  if((active===r&&el('desk').hidden)||(!el('desk').hidden&&previous&&row()===previous))openDesk(idx);
+  else{draw();if(!el('desk').hidden)nav()}
+  notify('Drafts ready · Full article reviewed · '+a.words+' words');
+ }catch(e){r.error=e.message;notify(e.message);if(newVersion&&row()===previous)txt('revisionNote',e.message)}
+ finally{clearInterval(watch);busy=false;el('rewrite').disabled=false;side()}
 }
-function insert(r,a){
- const idx=findRow(r);if(idx>=0)return idx;
- const d={reference:r.link,title:a.title,source:a.source||r.link,headline:r.title,countryRegion:place(r),posted:r.posted,topic:r.topic,summary:a.summary,equariusComment:a.equariusComment,basis:a.basis,why:a.why,evidence:a.evidence,concerns:a.concerns||[],starter:!!a.starter};
- for(const c of ['linkedin','substack'])d[c]={title:a.title,text:a[c],status:'Pending',original:a.starter?a[c]:''};
+function insert(r,a,newVersion=false){
+ const idx=findRow(r);if(idx>=0&&!newVersion)return idx;
+ if(!complete(a))throw Error('A complete article is required.');
+ const d={reference:r.link,title:a.title,source:a.source||r.link,headline:r.title,countryRegion:place(r),posted:r.posted,topic:r.topic,summary:a.summary,equariusComment:a.equariusComment,basis:a.basis,why:a.why,evidence:a.evidence,concerns:a.concerns||[],fullText:true,words:a.words,acquired:a.acquired};
+ for(const c of ['linkedin','substack'])d[c]={title:a.title,text:a[c],status:'Pending',original:''};
  queue.push(d);persist();txt('badge',queue.length);return queue.length-1
 }
 function openDesk(index=current){
@@ -244,6 +255,14 @@ function show(){
   return
  }
  const r=row(),t=state(),li=channel==='linkedin';
+ const record=records.find(x=>x.link===r.reference||x.link===r.source||x.ready?.source===r.source);
+ el('revision').hidden=complete(r);
+ const canRebuild=record&&(record.ready||connected&&record.articleLink!=='');
+ const existing=queue.findIndex(x=>complete(x)&&x.reference===r.reference);
+ txt('revisionNote','Earlier version · This draft predates full-article checks. '+(existing>=0?'A new version is ready.':canRebuild?'Create a separate draft while keeping your edits.':'A verified full source is unavailable for this story.'));
+ el('rewrite').hidden=existing<0&&!canRebuild;
+ el('rewrite').disabled=busy;txt('rewrite',existing>=0?'Open new version':'Create full-article version');
+ el('rewrite').onclick=()=>existing>=0?openDesk(existing):generate(record,true);
  txt('topicName',r.countryRegion+' / '+r.topic);txt('head',r.title);txt('news',r.summary);txt('angle',r.equariusComment);el('note').value=r.equariusComment;
  el('angle').hidden=false;el('note').hidden=true;txt('editNote','Edit comment');
  el('source').href=/^https?:\/\//i.test(r.source)?r.source:'about:blank';txt('basis',r.basis+' · Source and editorial context');txt('why',r.why);txt('quote',r.evidence);txt('meta',r.headline+' · '+r.posted.slice(0,10));el('evidence').open=false;
@@ -252,7 +271,7 @@ function show(){
 }
 function refresh(){
  const t=state(),ok=t.status==='Approved';txt('status',t.status);txt('size',t.text.trim().split(/\s+/).filter(Boolean).length+' words · '+t.text.length+' characters');
- el('delivery').hidden=!ok;el('reviewed').disabled=ok;el('approve').disabled=ok||!el('reviewed').checked||!t.text.trim()||!row().equariusComment.trim()||t.text===t.original||t.text.includes('[Add a verified')||(channel==='substack'&&!t.title.trim());
+ el('delivery').hidden=!ok;el('reviewed').disabled=ok;el('approve').disabled=!complete(row())||ok||!el('reviewed').checked||!t.text.trim()||!row().equariusComment.trim()||t.text===t.original||t.text.includes('[Add a verified')||(channel==='substack'&&!t.title.trim());
  for(const [id,c] of [['li','linkedin'],['ss','substack']]){txt(id,(id==='li'?'LinkedIn':'Substack')+' · '+row()[c].status);el(id).classList.toggle('active',channel===c)}
  nav()
 }
@@ -261,7 +280,7 @@ el('reviewed').onchange=refresh;el('approve').onclick=()=>{if(!el('approve').dis
 el('hold').onclick=()=>statusChange('Held');el('pending').onclick=()=>statusChange('Pending');
 el('li').onclick=()=>{channel='linkedin';show()};el('ss').onclick=()=>{channel='substack';show()};
 el('editNote').onclick=()=>{const edit=el('note').hidden;el('note').hidden=!edit;el('angle').hidden=edit;txt('editNote',edit?'Done':'Edit comment');if(edit)el('note').focus()};
-el('note').oninput=()=>{const r=row();r.equariusComment=find('note');txt('angle',r.equariusComment);for(const c of ['linkedin','substack'])r[c].status='Pending';statusChange('Pending');txt('notice','Comment updated. Review both drafts for consistency.')};
+el('note').oninput=()=>{const r=row();r.equariusComment=find('note');txt('angle',r.equariusComment);for(const c of ['linkedin','substack'])r[c].status='Pending';statusChange('Pending');txt('notice','Comment updated. The separate note is excluded from both posts.')};
 for(const id of ['draft','title'])el(id).oninput=()=>{state()[id==='draft'?'text':'title']=find(id);statusChange('Pending')};
 function approvedText(){const t=state();return t.status==='Approved'?(channel==='substack'?t.title+'\n\n':'')+t.text.trim()+'\n\nSource: '+row().source:''}
 el('copy').onclick=async()=>{const t=approvedText();if(!t)return;try{await navigator.clipboard.writeText(t);txt('notice','Approved copy and source copied.')}catch{txt('notice','Copy unavailable. Use Download text.')}};

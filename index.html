@@ -150,7 +150,7 @@ function draw(){
  const t=Date.parse(r.posted.slice(0,10));
  return (!area||place(r).split(' / ').includes(area))&&(!topic||r.topic===topic)&&(!q||[r.title,r.publisher,place(r),r.topic,r.ready?.title,r.ready?.summary].join(' ').toLowerCase().includes(q))&&(!period||period==='today'&&t===now||period==='seven'&&t>=now-6*day||period==='week'&&t>=mon-7*day&&t<mon)});
  const start=page*20;
- txt('counts',filtered.length+' '+(view==='short'?'shortlisted':view==='rec'?'editorial picks':'stories')+(filtered.length>20?' · '+(start+1)+'–'+Math.min(start+20,filtered.length):''));
+ txt('counts',filtered.length+' '+(view==='short'?'shortlisted':view==='rec'?(filtered.length===1?'editorial pick':'editorial picks'):(filtered.length===1?'story':'stories'))+(filtered.length>20?' · '+(start+1)+'–'+Math.min(start+20,filtered.length):''));
  el('csv').disabled=!filtered.length;el('rows').replaceChildren();el('pager').replaceChildren();
  for(const r of filtered.slice(start,start+20)){
   const row=add(el('rows'),'article','',r===active?'selected':'');
